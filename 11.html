@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>نظام احتساب المعدل التراكمي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Professional Palette */
+      --primary: #1e293b;       /* Slate 800 - Deep Blue/Grey */
+      --primary-hover: #0f172a; /* Slate 900 */
+      --accent: #2563eb;        /* Royal Blue for actions */
+      --success: #059669;       /* Emerald 600 */
+      --danger: #dc2626;        /* Red 600 */
+      
+      --bg-body: #f1f5f9;       /* Light Grey Background */
+      --bg-card: #ffffff;
+      
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border-color: #e2e8f0;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --radius: 8px;
+    }
+
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+      outline: none; 
+      -webkit-tap-highlight-color: transparent; 
+    }
+    
+    body {
+      background-color: var(--bg-body);
+      font-family: 'Tajawal', sans-serif;
+      color: var(--text-main);
+      line-height: 1.6;
+      padding-bottom: 100px; /* Space for floating bar */
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* --- Header --- */
+    header {
+      background: var(--bg-card);
+      padding: 24px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 24px;
+      border-right: 5px solid var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    
+    .header-titles h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .header-titles .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* --- Controls --- */
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'Tajawal', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.2s ease;
+      background: white;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background-color: #f8fafc; border-color: #cbd5e1; }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-save { color: var(--success); border-color: var(--success); background: #f0fdf4; }
+    .btn-save:hover { background: var(--success); color: white; }
+    
+    .btn-print { color: var(--primary); border-color: var(--primary); }
+    .btn-print:hover { background: var(--primary); color: white; }
+
+    .btn-clear { color: var(--danger); border-color: var(--danger); background: #fef2f2; }
+    .btn-clear:hover { background: var(--danger); color: white; }
+
+    /* --- Tabs --- */
+    .tabs-wrapper {
+      display: flex;
+      overflow-x: auto;
+      gap: 8px;
+      padding-bottom: 4px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid var(--border-color);
+      scrollbar-width: none;
+    }
+    .tabs-wrapper::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 10px 20px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -6px; /* Align with border */
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover { color: var(--primary); }
+    
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 800;
+    }
+
+    /* --- Content Area --- */
+    .tab-content {
+      display: none;
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      animation: fadeIn 0.3s ease;
+    }
+    
+    .tab-content.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- Tables --- */
+    .table-container {
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--text-main);
+      font-weight: 700;
+      padding: 12px 16px;
+      text-align: right; /* Default align */
+      font-size: 0.85rem;
+      border-bottom: 2px solid var(--border-color);
+    }
+    th:first-child { text-align: right; padding-right: 24px; }
+    th:not(:first-child) { text-align: center; }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+    
+    /* Input Styling */
+    input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      background: #fff;
+    }
+    
+    /* Center align numeric inputs */
+    td:not(:first-child) input { text-align: center; }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    
+    input::placeholder { color: #cbd5e1; font-size: 0.8rem; }
+    
+    input.error {
+      border-color: var(--danger);
+      background-color: #fff5f5;
+    }
+
+    /* Results Column */
+    .calc-result {
+      font-weight: 700;
+      text-align: center;
+      color: var(--text-main);
+    }
+
+    /* Ignored Rows (Repeated Courses) */
+    tr.ignored td {
+      background-color: #fcfcfc;
+    }
+    tr.ignored input {
+      color: #9ca3af;
+      text-decoration: line-through;
+      background: transparent;
+      border-color: transparent;
+    }
+    tr.ignored .calc-result {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.85rem;
+      text-decoration: none;
+    }
+
+    /* --- Semester Footer --- */
+    .semester-footer {
+      padding: 16px 24px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .semester-summary {
+      color: var(--primary);
+      font-size: 0.9rem;
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+    
+    .summary-box {
+      background: white;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .row-btn {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: white;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+      color: var(--text-muted);
+    }
+    
+    .row-btn:hover { color: var(--text-main); border-color: #cbd5e1; }
+    .row-btn.add:hover { color: var(--accent); border-color: var(--accent); background: #eff6ff; }
+    .row-btn.remove:hover { color: var(--danger); border-color: var(--danger); background: #fef2f2; }
+    .row-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* --- Cumulative Floating Bar --- */
+    #cumulative-box {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(30, 41, 59, 0.95); /* Dark Slate */
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 12px 30px;
+      border-radius: 50px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 100;
+      border: 1px solid rgba(255,255,255,0.1);
+      min-width: 280px;
+      justify-content: center;
+    }
+
+    .gpa-label { 
+      font-size: 0.9rem; 
+      color: #94a3b8; 
+      font-weight: 500; 
+      letter-spacing: 0.5px;
+    }
+    .gpa-value { 
+      font-size: 1.8rem; 
+      font-weight: 800; 
+      color: #fff; 
+      line-height: 1; 
+      font-feature-settings: "tnum";
+    }
+
+    /* --- Toast Notification --- */
+    .toast {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: var(--text-main);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      z-index: 2000;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+      pointer-events: none;
+      font-size: 0.9rem;
+      box-shadow: var(--shadow-md);
+      font-weight: 500;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* --- Guidelines Text --- */
+    .guidelines {
+      text-align: center;
+      margin-top: 24px;
+      padding: 16px;
+      background: #e2e8f0;
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    /* --- Print Styles --- */
+    @media print {
+      body { background: white; padding: 0; color: black; }
+      .container { max-width: 100%; padding: 0; margin: 0; }
+      header { 
+        box-shadow: none; 
+        border: none; 
+        border-bottom: 2px solid #000; 
+        border-radius: 0; 
+        padding: 10px 0;
+        margin-bottom: 20px;
+      }
+      .controls, .tabs-wrapper, #cumulative-box, .toast, .row-controls, .guidelines { display: none !important; }
+      
+      .tab-content { 
+        display: block !important; 
+        box-shadow: none; 
+        border: 1px solid #ccc; 
+        margin-bottom: 20px; 
+        page-break-inside: avoid;
+        border-radius: 0;
+      }
+      
+      .semester-footer { background: #fff; border-top: 1px solid #000; padding: 10px; }
+      
+      input { 
+        border: none; 
+        padding: 0; 
+        background: transparent !important;
+        color: black !important;
+      }
+      
+      th { background: #f0f0f0 !important; border-bottom: 1px solid #000; color: black; }
+      td { border-bottom: 1px solid #ddd; }
+      
+      tr.ignored td { background-color: #f9f9f9 !important; }
+      tr.ignored input { text-decoration: line-through; opacity: 0.5; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="toast" id="toast">تم الإجراء بنجاح</div>
+
+<div class="container">
+  <header>
+    <div class="header-titles">
+      <h1>حاسبة المعدل التراكمي</h1>
+      <div class="subtitle">نظام رسمي لحساب ومتابعة المعدل الأكاديمي</div>
+    </div>
+    <div class="controls">
+      <button class="btn btn-save" onclick="saveDataManually()">حفظ البيانات</button>
+      <button class="btn btn-print" onclick="window.print()">طباعة التقرير</button>
+      <button class="btn btn-clear" onclick="clearAllData()">مسح الكل</button>
+    </div>
+  </header>
+
+  <div class="tabs-wrapper" id="tab-nav"></div>
+
+  <div id="tabs-container"></div>
+
+  <div class="guidelines">
+    <strong>تنبيهات النظام:</strong> يتم استبعاد المادة الأقل درجة تلقائيًا عند تكرار الرمز.
+    <br>الساعات المعتمدة المقبولة: (2) أو (4) فقط | الدرجات من 0 إلى 100.
+  </div>
+</div>
+
+<div id="cumulative-box">
+  <div class="gpa-label">المعدل التراكمي (GPA)</div>
+  <div class="gpa-value" id="cumulative-display">0.00</div>
+</div>
+
+<script>
+  // ==========================================
+  //  DATA STRUCTURE
+  // ==========================================
+  
+  const numSemesters = 6;
+  const MIN_ROWS = 9;
+  let semesterData = Array(numSemesters).fill().map(() => 
+    Array(MIN_ROWS).fill().map(() => ({ 
+      code: { display: '', valid: '' }, 
+      grade: { display: '', valid: '' }, 
+      hours: { display: '', valid: '' } 
+    }))
+  );
+
+  const STORAGE_KEY = 'gpa_pro_v1';
+
+  function isValidGrade(value) {
+    if (value === '') return true;
+    const num = parseFloat(value);
+    return !isNaN(num) && num >= 0 && num <= 100;
+  }
+
+  function isValidHours(value) {
+    if (value === '') return true;
+    const num = parseFloat(value);
+    return !isNaN(num) && (num === 2 || num === 4);
+  }
+
+  function markInputAsError(inputElement) {
+    inputElement.classList.add('error');
+    setTimeout(() => {
+      inputElement.classList.remove('error');
+    }, 1500);
+  }
+
+  // ==========================================
+  //  DATA MANAGEMENT
+  // ==========================================
+
+  function loadData() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === numSemesters) {
+          for (let i = 0; i < numSemesters; i++) {
+            for (let j = 0; j < parsed[i].length; j++) {
+              const item = parsed[i][j];
+              if (item && typeof item.code === 'string') {
+                parsed[i][j] = {
+                  code: { display: item.code, valid: item.code },
+                  grade: { display: item.grade, valid: item.grade },
+                  hours: { display: item.hours, valid: item.hours }
+                };
+              }
+            }
+            if (parsed[i].length < MIN_ROWS) {
+              while (parsed[i].length < MIN_ROWS) {
+                parsed[i].push({ 
+                  code: { display: '', valid: '' }, 
+                  grade: { display: '', valid: '' }, 
+                  hours: { display: '', valid: '' } 
+                });
+              }
+            }
+          }
+          semesterData = parsed;
+          showToast('تم استرجاع البيانات المحفوظة');
+        }
+      } catch (e) {
+        console.warn('Error loading data');
+      }
+    }
+    renderUI();
+    updateAll();
+  }
+
+  function saveDataManually() {
+    const saveData = semesterData.map(semester => 
+      semester.map(row => ({
+        code: row.code.valid,
+        grade: row.grade.valid,
+        hours: row.hours.valid
+      }))
+    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+    showToast('✅ تم حفظ البيانات بنجاح');
+  }
+
+  function clearAllData() {
+    if (confirm('تنبيه: سيتم حذف جميع البيانات المدخلة نهائياً. هل أنت متأكد؟')) {
+      localStorage.removeItem(STORAGE_KEY);
+      semesterData = Array(numSemesters).fill().map(() => 
+        Array(MIN_ROWS).fill().map(() => ({ 
+          code: { display: '', valid: '' }, 
+          grade: { display: '', valid: '' }, 
+          hours: { display: '', valid: '' } 
+        }))
+      );
+      renderUI();
+      updateAll();
+      showToast('تم مسح جميع البيانات');
+    }
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+
+  function updateDisplayValue(semIndex, rowIndex, field, displayValue) {
+    const idx = semIndex - 1;
+    if (semesterData[idx] && semesterData[idx][rowIndex]) {
+      semesterData[idx][rowIndex][field].display = displayValue;
+    }
+  }
+
+  function validateAndStore(semIndex, rowIndex, field, displayValue) {
+    const idx = semIndex - 1;
+    if (!semesterData[idx] || !semesterData[idx][rowIndex]) return;
+
+    let isValid = true;
+    let validValue = '';
+
+    if (field === 'grade') {
+      if (displayValue === '' || isValidGrade(displayValue)) {
+        validValue = displayValue;
+      } else {
+        isValid = false;
+      }
+    } else if (field === 'hours') {
+      if (displayValue === '' || isValidHours(displayValue)) {
+        validValue = displayValue;
+      } else {
+        isValid = false;
+      }
+    } else {
+      validValue = displayValue;
+    }
+
+    semesterData[idx][rowIndex][field].valid = isValid ? validValue : '';
+
+    if (!isValid) {
+      const input = document.querySelector(`#semester-${semIndex} input[data-field="${field}"][data-row="${rowIndex}"]`);
+      if (input) markInputAsError(input);
+    }
+
+    updateAll();
+  }
+
+  function addRow(semIndex) {
+    semesterData[semIndex - 1].push({ 
+      code: { display: '', valid: '' }, 
+      grade: { display: '', valid: '' }, 
+      hours: { display: '', valid: '' } 
+    });
+    renderSemesterTable(semIndex);
+  }
+
+  function removeLastRow(semIndex) {
+    const idx = semIndex - 1;
+    if (semesterData[idx].length <= MIN_ROWS) {
+      showToast('لا يمكن حذف الصفوف الأساسية');
+      return;
+    }
+    semesterData[idx].pop();
+    renderSemesterTable(semIndex);
+  }
+
+  // ==========================================
+  //  CALCULATION LOGIC
+  // ==========================================
+
+  function getBestOccurrenceMap() {
+    const bestMap = new Map();
+    for (let s = 0; s < numSemesters; s++) {
+      for (let r = 0; r < semesterData[s].length; r++) {
+        const code = semesterData[s][r].code.valid;
+        const grade = semesterData[s][r].grade.valid;
+        const hours = semesterData[s][r].hours.valid;
+        const cleanCode = code ? code.trim().toLowerCase() : '';
+        if (!cleanCode) continue;
+        const g = parseFloat(grade), h = parseFloat(hours);
+        if (isNaN(g) || isNaN(h) || g < 0 || g > 100 || (h !== 2 && h !== 4)) continue;
+        if (!bestMap.has(cleanCode) || g > bestMap.get(cleanCode).bestGrade) {
+          bestMap.set(cleanCode, { bestGrade: g, bestSem: s, bestRow: r, hours: h });
+        }
+      }
+    }
+    return bestMap;
+  }
+
+  function updateAll() {
+    const bestMap = getBestOccurrenceMap();
+
+    for (let semIndex = 1; semIndex <= numSemesters; semIndex++) {
+      let totalHours = 0, totalPoints = 0;
+      const rows = semesterData[semIndex - 1].length;
+
+      for (let i = 0; i < rows; i++) {
+        const code = semesterData[semIndex - 1][i].code.valid;
+        const grade = semesterData[semIndex - 1][i].grade.valid;
+        const hours = semesterData[semIndex - 1][i].hours.valid;
+        const cleanCode = code ? code.trim().toLowerCase() : '';
+        const g = parseFloat(grade), h = parseFloat(hours);
+        const valid = cleanCode && !isNaN(g) && g >= 0 && g <= 100 && !isNaN(h) && (h === 2 || h === 4);
+        const isBest = valid && bestMap.has(cleanCode) &&
+          bestMap.get(cleanCode).bestSem === semIndex - 1 &&
+          bestMap.get(cleanCode).bestRow === i;
+
+        const rowEl = document.getElementById(`row-${semIndex}-${i}`);
+        const productEl = document.getElementById(`product-${semIndex}-${i}`);
+
+        if (rowEl && productEl) {
+          rowEl.classList.remove('ignored');
+          if (valid && isBest) {
+            productEl.textContent = (g * h).toFixed(2);
+            totalHours += h;
+            totalPoints += g * h;
+          } else if (valid && !isBest) {
+            rowEl.classList.add('ignored');
+            productEl.textContent = 'مُعادة';
+          } else {
+            productEl.textContent = '-';
+          }
+        }
+      }
+
+      const gpa = totalHours > 0 ? (totalPoints / totalHours).toFixed(2) : '0.00';
+      const hoursEl = document.getElementById(`total-hours-${semIndex}`);
+      const gpaEl = document.getElementById(`term-gpa-${semIndex}`);
+      if (hoursEl) hoursEl.textContent = totalHours;
+      if (gpaEl) gpaEl.textContent = gpa;
+    }
+
+    let cumHours = 0, cumPoints = 0;
+    for (let entry of bestMap.values()) {
+      cumHours += entry.hours;
+      cumPoints += entry.bestGrade * entry.hours;
+    }
+    const cumulative = cumHours > 0 ? (cumPoints / cumHours).toFixed(2) : '0.00';
+    document.getElementById('cumulative-display').textContent = cumulative;
+  }
+
+  // ==========================================
+  //  UI RENDERING
+  // ==========================================
+
+  function renderUI() {
+    const tabNav = document.getElementById('tab-nav');
+    const tabsContainer = document.getElementById('tabs-container');
+    tabNav.innerHTML = '';
+    tabsContainer.innerHTML = '';
+
+    for (let i = 1; i <= numSemesters; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'tab-btn';
+      btn.textContent = `الفصل الدراسي ${i}`;
+      btn.onclick = () => openTab(i);
+      tabNav.appendChild(btn);
+
+      const div = document.createElement('div');
+      div.className = 'tab-content';
+      div.id = `semester-${i}`;
+      tabsContainer.appendChild(div);
+    }
+
+    openTab(1);
+  }
+
+  function openTab(index) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+    document.querySelector(`.tab-btn:nth-child(${index})`).classList.add('active');
+    document.getElementById(`semester-${index}`).classList.add('active');
+
+    renderSemesterTable(index);
+  }
+
+  function renderSemesterTable(semIndex) {
+    const container = document.getElementById(`semester-${semIndex}`);
+    const rows = semesterData[semIndex - 1].length;
+
+    let html = `
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th width="40%">المقرر (الرمز)</th>
+              <th width="20%">الدرجة <small>(0-100)</small></th>
+              <th width="20%">الساعات <small>(2/4)</small></th>
+              <th width="20%">النقاط</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    for (let i = 0; i < rows; i++) {
+      const row = semesterData[semIndex - 1][i];
+      html += `
+        <tr id="row-${semIndex}-${i}">
+          <td>
+            <input type="text" 
+                   placeholder="اسم المادة أو الرمز" 
+                   autocomplete="off"
+                   data-field="code"
+                   data-row="${i}"
+                   oninput="updateDisplayValue(${semIndex}, ${i}, 'code', this.value)"
+                   onblur="validateAndStore(${semIndex}, ${i}, 'code', this.value)"
+                   value="${row.code.display || ''}">
+          </td>
+          <td>
+            <input type="number" inputmode="decimal" min="0" max="100" 
+                   placeholder="--" 
+                   data-field="grade"
+                   data-row="${i}"
+                   oninput="updateDisplayValue(${semIndex}, ${i}, 'grade', this.value)"
+                   onblur="validateAndStore(${semIndex}, ${i}, 'grade', this.value)"
+                   value="${row.grade.display || ''}">
+          </td>
+          <td>
+            <input type="number" inputmode="decimal" min="2" max="4" 
+                   placeholder="--" 
+                   data-field="hours"
+                   data-row="${i}"
+                   oninput="updateDisplayValue(${semIndex}, ${i}, 'hours', this.value)"
+                   onblur="validateAndStore(${semIndex}, ${i}, 'hours', this.value)"
+                   value="${row.hours.display || ''}">
+          </td>
+          <td id="product-${semIndex}-${i}" class="calc-result">-</td>
+        </tr>`;
+    }
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+      <div class="semester-footer">
+        <div class="semester-summary">
+          <div class="summary-box">مجموع الساعات: <strong id="total-hours-${semIndex}">0</strong></div>
+          <div class="summary-box">المعدل الفصلي: <strong id="term-gpa-${semIndex}">0.00</strong></div>
+        </div>
+        <div class="row-controls">
+          <button class="row-btn add" onclick="addRow(${semIndex})">+ إضافة مادة</button>
+          <button class="row-btn remove" 
+                  onclick="removeLastRow(${semIndex})" 
+                  ${rows <= MIN_ROWS ? 'disabled' : ''}>حذف آخر صف</button>
+        </div>
+      </div>
+    `;
+
+    container.innerHTML = html;
+    updateAll();
+  }
+
+  // Boot
+  loadData();
+</script>
+</body>
+</html>
